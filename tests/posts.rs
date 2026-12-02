@@ -1,5 +1,9 @@
-use app::models::{Category, Post};
+use app::models::{Category, Post, User};
 use laravel::testing::prelude::*;
+
+async fn signed_in() -> laravel::Result<User> {
+    User::factory().create().await
+}
 
 #[laravel::test]
 async fn posts_belong_to_a_category(app: Application) -> laravel::Result<()> {
@@ -28,6 +32,7 @@ async fn posts_belong_to_a_category(app: Application) -> laravel::Result<()> {
 
 #[laravel::test]
 async fn posts_are_listed_newest_first_with_their_category(app: Application) -> laravel::Result<()> {
+    let user = signed_in().await?;
     let category = Category::factory().create().await?;
 
     Post::factory().for_(Post::category, &category).create().await?;
@@ -35,6 +40,7 @@ async fn posts_are_listed_newest_first_with_their_category(app: Application) -> 
     let newer = Post::factory().for_(Post::category, &category).create().await?;
 
     app.get("/posts")
+        .acting_as(&user)
         .await
         .assert_ok()
         .assert_inertia()
@@ -48,9 +54,11 @@ async fn posts_are_listed_newest_first_with_their_category(app: Application) -> 
 
 #[laravel::test]
 async fn the_create_page_lists_categories(app: Application) -> laravel::Result<()> {
+    let user = signed_in().await?;
     let category = Category::factory().create().await?;
 
     app.get("/posts/create")
+        .acting_as(&user)
         .await
         .assert_ok()
         .assert_inertia()
@@ -63,6 +71,7 @@ async fn the_create_page_lists_categories(app: Application) -> laravel::Result<(
 
 #[laravel::test]
 async fn posts_can_be_created(app: Application) -> laravel::Result<()> {
+    let user = signed_in().await?;
     let category = Category::factory().create().await?;
 
     app.post("/posts")
@@ -73,6 +82,7 @@ async fn posts_can_be_created(app: Application) -> laravel::Result<()> {
             ("description", "First post body."),
             ("posted", "1"),
         ])
+        .acting_as(&user)
         .follow_redirects()
         .await
         .assert_ok()
@@ -99,6 +109,7 @@ async fn posts_can_be_created(app: Application) -> laravel::Result<()> {
 
 #[laravel::test]
 async fn posts_are_drafts_when_posted_is_omitted(app: Application) -> laravel::Result<()> {
+    let user = signed_in().await?;
     let category = Category::factory().create().await?;
 
     app.post("/posts")
@@ -108,6 +119,7 @@ async fn posts_are_drafts_when_posted_is_omitted(app: Application) -> laravel::R
             ("category_id", &category.id.to_string()),
             ("description", "Not published yet."),
         ])
+        .acting_as(&user)
         .await
         .assert_redirect();
 
@@ -118,7 +130,9 @@ async fn posts_are_drafts_when_posted_is_omitted(app: Application) -> laravel::R
 }
 
 #[laravel::test]
-async fn a_post_requires_a_title_description_and_category(app: Application) {
+async fn a_post_requires_a_title_description_and_category(app: Application) -> laravel::Result<()> {
+    let user = signed_in().await?;
+
     app.post("/posts")
         .form([
             ("title", ""),
@@ -126,12 +140,16 @@ async fn a_post_requires_a_title_description_and_category(app: Application) {
             ("category_id", "0"),
             ("description", ""),
         ])
+        .acting_as(&user)
         .await
         .assert_invalid(&["title", "description", "category_id"]);
+
+    Ok(())
 }
 
 #[laravel::test]
 async fn a_post_slug_must_be_unique(app: Application) -> laravel::Result<()> {
+    let user = signed_in().await?;
     let post = Post::factory().create().await?;
 
     app.post("/posts")
@@ -141,6 +159,7 @@ async fn a_post_slug_must_be_unique(app: Application) -> laravel::Result<()> {
             ("category_id", &post.category_id.to_string()),
             ("description", "Body."),
         ])
+        .acting_as(&user)
         .await
         .assert_invalid(&["slug"]);
 
@@ -149,6 +168,7 @@ async fn a_post_slug_must_be_unique(app: Application) -> laravel::Result<()> {
 
 #[laravel::test]
 async fn posts_can_be_updated(app: Application) -> laravel::Result<()> {
+    let user = signed_in().await?;
     let post = Post::factory().create().await?;
 
     app.put(format!("/posts/{}", post.id))
@@ -159,6 +179,7 @@ async fn posts_can_be_updated(app: Application) -> laravel::Result<()> {
             ("description", "Updated body."),
             ("posted", "0"),
         ])
+        .acting_as(&user)
         .follow_redirects()
         .await
         .assert_ok()
@@ -177,9 +198,11 @@ async fn posts_can_be_updated(app: Application) -> laravel::Result<()> {
 
 #[laravel::test]
 async fn posts_can_be_deleted(app: Application) -> laravel::Result<()> {
+    let user = signed_in().await?;
     let post = Post::factory().create().await?;
 
     app.delete(format!("/posts/{}", post.id))
+        .acting_as(&user)
         .follow_redirects()
         .await
         .assert_ok()

@@ -24,6 +24,7 @@ pub struct UpdateCategory {
     pub slug: String,
 }
 
+#[laravel::auth::page(home)]
 pub async fn index() -> laravel::Result<Page> {
     let categories = Category::query().order_by(Category::title.asc()).get().await?;
 

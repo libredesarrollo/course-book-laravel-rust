@@ -1,7 +1,8 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
 import { cn } from '../lib/cn';
+import type { User } from '../types';
 
 const links = [
     { href: '/categories', label: 'Categories' },
@@ -17,25 +18,45 @@ export default function AppLayout({
     action?: ReactNode;
     children: ReactNode;
 }) {
-    const { url, flash } = usePage();
+    const { url, flash, props } = usePage<{ user: User | null }>();
+    const user = props.user;
     const success = flash.success;
 
     return (
         <div className="min-h-screen bg-zinc-50 text-zinc-900">
             <header className="border-b border-zinc-200 bg-white">
                 <nav className="mx-auto flex max-w-3xl items-center gap-6 px-6 py-4 text-sm font-medium">
-                    {links.map((link) => (
-                        <Link
-                            key={link.href}
-                            href={link.href}
-                            className={cn(
-                                'transition',
-                                url.startsWith(link.href) ? 'text-zinc-900' : 'text-zinc-500 hover:text-zinc-900',
-                            )}
-                        >
-                            {link.label}
-                        </Link>
-                    ))}
+                    <Link href={user ? '/categories' : '/login'} className="font-semibold text-zinc-900">
+                        testrust
+                    </Link>
+
+                    {user &&
+                        links.map((link) => (
+                            <Link
+                                key={link.href}
+                                href={link.href}
+                                className={cn(
+                                    'transition',
+                                    url.startsWith(link.href) ? 'text-zinc-900' : 'text-zinc-500 hover:text-zinc-900',
+                                )}
+                            >
+                                {link.label}
+                            </Link>
+                        ))}
+
+                    {user && (
+                        <div className="ml-auto flex items-center gap-4">
+                            <span className="text-zinc-500">{user.name}</span>
+
+                            <button
+                                type="button"
+                                onClick={() => router.post('/logout')}
+                                className="text-zinc-500 transition hover:text-zinc-900"
+                            >
+                                Log out
+                            </button>
+                        </div>
+                    )}
                 </nav>
             </header>
 
