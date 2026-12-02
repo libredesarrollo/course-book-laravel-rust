@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 
 import DeleteCategoryButton from '../../components/DeleteCategoryButton';
+import { buttonStyles } from '../../components/ui';
 import AppLayout from '../../layouts/AppLayout';
 import type { Category } from '../../types';
 
@@ -36,14 +37,11 @@ export default function Show({ category }: Props) {
             </dl>
 
             <div className="mt-6 flex items-center gap-4">
-                <Link
-                    href={`/categories/${category.id}/edit`}
-                    className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-zinc-700"
-                >
+                <Link href={`/categories/${category.id}/edit`} className={buttonStyles()}>
                     Edit
                 </Link>
 
-                <DeleteCategoryButton category={category} />
+                <DeleteCategoryButton category={category} size="md" />
             </div>
         </AppLayout>
     );

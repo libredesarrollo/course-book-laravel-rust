@@ -1,6 +1,8 @@
 import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
+import { buttonStyles } from '../components/ui';
+
 export default function AppLayout({ title, children }: { title: string; children: ReactNode }) {
     const { success } = usePage().flash;
 
@@ -12,10 +14,7 @@ export default function AppLayout({ title, children }: { title: string; children
                         Categories
                     </Link>
 
-                    <Link
-                        href="/categories/create"
-                        className="rounded-md bg-zinc-900 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-zinc-700"
-                    >
+                    <Link href="/categories/create" className={buttonStyles({ size: 'sm' })}>
                         New category
                     </Link>
                 </div>

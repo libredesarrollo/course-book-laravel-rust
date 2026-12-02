@@ -2,6 +2,7 @@ import { Link, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 
 import type { Category } from '../types';
+import { Button, Input, Label } from './ui';
 
 interface Props {
     action: string;
@@ -25,14 +26,15 @@ export default function CategoryForm({ action, method, category, submitLabel }: 
     return (
         <form onSubmit={handleSubmit} className="space-y-6">
             <Field label="Title" error={errors.title} htmlFor="title">
-                <input
+                <Input
                     id="title"
                     name="title"
                     type="text"
                     value={data.title}
                     onChange={(event) => setData('title', event.target.value)}
+                    aria-invalid={Boolean(errors.title)}
+                    aria-describedby={errors.title ? 'title-error' : undefined}
                     autoFocus
-                    className={inputClass}
                 />
             </Field>
 
@@ -42,24 +44,21 @@ export default function CategoryForm({ action, method, category, submitLabel }: 
                 htmlFor="slug"
                 hint="Lowercase letters, numbers, dashes and underscores."
             >
-                <input
+                <Input
                     id="slug"
                     name="slug"
                     type="text"
                     value={data.slug}
                     onChange={(event) => setData('slug', event.target.value)}
-                    className={inputClass}
+                    aria-invalid={Boolean(errors.slug)}
+                    aria-describedby={errors.slug ? 'slug-error' : 'slug-hint'}
                 />
             </Field>
 
             <div className="flex items-center gap-4">
-                <button
-                    type="submit"
-                    disabled={processing}
-                    className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-zinc-700 disabled:opacity-60"
-                >
+                <Button type="submit" disabled={processing}>
                     {processing ? 'Saving…' : submitLabel}
-                </button>
+                </Button>
 
                 <Link href="/categories" className="text-sm font-medium text-zinc-600 hover:text-zinc-900">
                     Cancel
@@ -68,9 +67,6 @@ export default function CategoryForm({ action, method, category, submitLabel }: 
         </form>
     );
 }
-
-const inputClass =
-    'w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm shadow-sm outline-none transition focus:border-zinc-500';
 
 function Field({
     label,
@@ -87,14 +83,20 @@ function Field({
 }) {
     return (
         <div className="space-y-1.5">
-            <label htmlFor={htmlFor} className="block text-sm font-medium text-zinc-700">
-                {label}
-            </label>
+            <Label htmlFor={htmlFor}>{label}</Label>
 
             {children}
 
-            {hint && !error && <p className="text-xs text-zinc-500">{hint}</p>}
-            {error && <p className="text-sm text-red-600">{error}</p>}
+            {hint && !error && (
+                <p id={`${htmlFor}-hint`} className="text-xs text-zinc-500">
+                    {hint}
+                </p>
+            )}
+            {error && (
+                <p id={`${htmlFor}-error`} className="text-sm text-red-600">
+                    {error}
+                </p>
+            )}
         </div>
     );
 }

@@ -1,8 +1,10 @@
 import { router } from '@inertiajs/react';
 
 import type { Category } from '../types';
+import { Button } from './ui';
+import type { ButtonSize } from './ui';
 
-export default function DeleteCategoryButton({ category }: { category: Category }) {
+export default function DeleteCategoryButton({ category, size = 'sm' }: { category: Category; size?: ButtonSize }) {
     function destroy() {
         if (window.confirm(`Delete “${category.title}”?`)) {
             router.delete(`/categories/${category.id}`);
@@ -10,12 +12,8 @@ export default function DeleteCategoryButton({ category }: { category: Category 
     }
 
     return (
-        <button
-            type="button"
-            onClick={destroy}
-            className="text-sm font-medium text-red-600 transition hover:text-red-700"
-        >
+        <Button type="button" variant="danger" size={size} onClick={destroy}>
             Delete
-        </button>
+        </Button>
     );
 }
