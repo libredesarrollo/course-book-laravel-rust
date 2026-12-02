@@ -1,27 +1,49 @@
 import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
-import { buttonStyles } from '../components/ui';
+import { cn } from '../lib/cn';
 
-export default function AppLayout({ title, children }: { title: string; children: ReactNode }) {
-    const { success } = usePage().flash;
+const links = [
+    { href: '/categories', label: 'Categories' },
+    { href: '/posts', label: 'Posts' },
+];
+
+export default function AppLayout({
+    title,
+    action,
+    children,
+}: {
+    title: string;
+    action?: ReactNode;
+    children: ReactNode;
+}) {
+    const { url, flash } = usePage();
+    const success = flash.success;
 
     return (
         <div className="min-h-screen bg-zinc-50 text-zinc-900">
             <header className="border-b border-zinc-200 bg-white">
-                <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-6 py-4">
-                    <Link href="/categories" className="text-sm font-semibold text-zinc-900">
-                        Categories
-                    </Link>
-
-                    <Link href="/categories/create" className={buttonStyles({ size: 'sm' })}>
-                        New category
-                    </Link>
-                </div>
+                <nav className="mx-auto flex max-w-3xl items-center gap-6 px-6 py-4 text-sm font-medium">
+                    {links.map((link) => (
+                        <Link
+                            key={link.href}
+                            href={link.href}
+                            className={cn(
+                                'transition',
+                                url.startsWith(link.href) ? 'text-zinc-900' : 'text-zinc-500 hover:text-zinc-900',
+                            )}
+                        >
+                            {link.label}
+                        </Link>
+                    ))}
+                </nav>
             </header>
 
             <main className="mx-auto max-w-3xl px-6 py-10">
-                <h1 className="mb-8 text-2xl font-semibold tracking-tight">{title}</h1>
+                <div className="mb-8 flex items-center justify-between gap-4">
+                    <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+                    {action}
+                </div>
 
                 {typeof success === 'string' && (
                     <p

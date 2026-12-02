@@ -1,8 +1,8 @@
 import { Link, useForm } from '@inertiajs/react';
-import type { FormEvent, ReactNode } from 'react';
+import type { FormEvent } from 'react';
 
 import type { Category } from '../types';
-import { Button, Input, Label } from './ui';
+import { Button, Field, Input } from './ui';
 
 interface Props {
     action: string;
@@ -65,38 +65,5 @@ export default function CategoryForm({ action, method, category, submitLabel }: 
                 </Link>
             </div>
         </form>
-    );
-}
-
-function Field({
-    label,
-    error,
-    hint,
-    htmlFor,
-    children,
-}: {
-    label: string;
-    error?: string;
-    hint?: string;
-    htmlFor: string;
-    children: ReactNode;
-}) {
-    return (
-        <div className="space-y-1.5">
-            <Label htmlFor={htmlFor}>{label}</Label>
-
-            {children}
-
-            {hint && !error && (
-                <p id={`${htmlFor}-hint`} className="text-xs text-zinc-500">
-                    {hint}
-                </p>
-            )}
-            {error && (
-                <p id={`${htmlFor}-error`} className="text-sm text-red-600">
-                    {error}
-                </p>
-            )}
-        </div>
     );
 }

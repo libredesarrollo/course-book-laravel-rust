@@ -1,6 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 
-import DeleteCategoryButton from '../../components/DeleteCategoryButton';
+import DeleteButton from '../../components/DeleteButton';
 import { buttonStyles } from '../../components/ui';
 import AppLayout from '../../layouts/AppLayout';
 import type { Category } from '../../types';
@@ -41,7 +41,7 @@ export default function Show({ category }: Props) {
                     Edit
                 </Link>
 
-                <DeleteCategoryButton category={category} size="md" />
+                <DeleteButton url={`/categories/${category.id}`} message={`Delete “${category.title}”?`} size="md" />
             </div>
         </AppLayout>
     );

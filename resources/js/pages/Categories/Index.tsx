@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 
-import DeleteCategoryButton from '../../components/DeleteCategoryButton';
+import DeleteButton from '../../components/DeleteButton';
+import { buttonStyles } from '../../components/ui';
 import AppLayout from '../../layouts/AppLayout';
 import type { Category } from '../../types';
 
@@ -10,7 +11,14 @@ interface Props {
 
 export default function Index({ categories }: Props) {
     return (
-        <AppLayout title="Categories">
+        <AppLayout
+            title="Categories"
+            action={
+                <Link href="/categories/create" className={buttonStyles({ size: 'sm' })}>
+                    New category
+                </Link>
+            }
+        >
             <Head title="Categories" />
 
             {categories.length === 0 ? (
@@ -39,7 +47,10 @@ export default function Index({ categories }: Props) {
                                     Edit
                                 </Link>
 
-                                <DeleteCategoryButton category={category} />
+                                <DeleteButton
+                                    url={`/categories/${category.id}`}
+                                    message={`Delete “${category.title}”?`}
+                                />
                             </div>
                         </li>
                     ))}

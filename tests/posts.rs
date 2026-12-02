@@ -25,3 +25,169 @@ async fn posts_belong_to_a_category(app: Application) -> laravel::Result<()> {
 
     Ok(())
 }
+
+#[laravel::test]
+async fn posts_are_listed_newest_first_with_their_category(app: Application) -> laravel::Result<()> {
+    let category = Category::factory().create().await?;
+
+    Post::factory().for_(Post::category, &category).create().await?;
+    app.travel(1.hours());
+    let newer = Post::factory().for_(Post::category, &category).create().await?;
+
+    app.get("/posts")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Posts/Index")
+        .has_count("posts", 2)
+        .equals("posts.0.id", newer.id)
+        .equals("posts.0.category.title", category.title);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_create_page_lists_categories(app: Application) -> laravel::Result<()> {
+    let category = Category::factory().create().await?;
+
+    app.get("/posts/create")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Posts/Create")
+        .has_count("categories", 1)
+        .equals("categories.0.title", category.title);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn posts_can_be_created(app: Application) -> laravel::Result<()> {
+    let category = Category::factory().create().await?;
+
+    app.post("/posts")
+        .form([
+            ("title", "Hello World"),
+            ("slug", "Hello-World"),
+            ("category_id", &category.id.to_string()),
+            ("description", "First post body."),
+            ("posted", "1"),
+        ])
+        .follow_redirects()
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Posts/Show")
+        .equals("post.slug", "hello-world")
+        .equals("post.posted", true)
+        .equals("post.category.title", category.title)
+        .flash("success", "Post created.");
+
+    app.assert_database_has(
+        "posts",
+        json!({
+            "title": "Hello World",
+            "slug": "hello-world",
+            "category_id": category.id,
+            "posted": true,
+        }),
+    )
+    .await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn posts_are_drafts_when_posted_is_omitted(app: Application) -> laravel::Result<()> {
+    let category = Category::factory().create().await?;
+
+    app.post("/posts")
+        .form([
+            ("title", "Draft"),
+            ("slug", "draft"),
+            ("category_id", &category.id.to_string()),
+            ("description", "Not published yet."),
+        ])
+        .await
+        .assert_redirect();
+
+    app.assert_database_has("posts", json!({ "slug": "draft", "posted": false }))
+        .await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_post_requires_a_title_description_and_category(app: Application) {
+    app.post("/posts")
+        .form([
+            ("title", ""),
+            ("slug", "hello"),
+            ("category_id", "0"),
+            ("description", ""),
+        ])
+        .await
+        .assert_invalid(&["title", "description", "category_id"]);
+}
+
+#[laravel::test]
+async fn a_post_slug_must_be_unique(app: Application) -> laravel::Result<()> {
+    let post = Post::factory().create().await?;
+
+    app.post("/posts")
+        .form([
+            ("title", "Another"),
+            ("slug", &post.slug),
+            ("category_id", &post.category_id.to_string()),
+            ("description", "Body."),
+        ])
+        .await
+        .assert_invalid(&["slug"]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn posts_can_be_updated(app: Application) -> laravel::Result<()> {
+    let post = Post::factory().create().await?;
+
+    app.put(format!("/posts/{}", post.id))
+        .form([
+            ("title", "Updated"),
+            ("slug", &post.slug),
+            ("category_id", &post.category_id.to_string()),
+            ("description", "Updated body."),
+            ("posted", "0"),
+        ])
+        .follow_redirects()
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Posts/Show")
+        .equals("post.title", "Updated")
+        .equals("post.posted", false)
+        .flash("success", "Post updated.");
+
+    let post = Post::find_or_fail(post.id).await?;
+    assert_eq!(post.title, "Updated");
+    assert_eq!(post.description, "Updated body.");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn posts_can_be_deleted(app: Application) -> laravel::Result<()> {
+    let post = Post::factory().create().await?;
+
+    app.delete(format!("/posts/{}", post.id))
+        .follow_redirects()
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Posts/Index")
+        .flash("success", "Post deleted.");
+
+    app.assert_database_missing("posts", json!({ "id": post.id })).await;
+
+    Ok(())
+}

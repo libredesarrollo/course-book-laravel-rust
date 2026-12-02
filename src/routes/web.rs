@@ -1,12 +1,13 @@
 use laravel::prelude::*;
 use laravel::routing::resource;
 
-use crate::http::handlers::{categories, welcome};
+use crate::http::handlers::{categories, posts, welcome};
 
 pub fn routes(route: &mut Router) {
     route.get("/", welcome::show);
 
     resource!(categories);
+    resource!(posts);
 
     route.fallback(async || laravel::abort(404));
 }
