@@ -17,9 +17,12 @@ pub fn routes(route: &mut Router) {
     route.middleware(Authenticate).group(|route| {
         route.post("/logout", auth::logout);
 
-        resource!(categories);
-        resource!(posts);
+        // resource!(categories);
+        // resource!(posts);
     });
+
+    resource!(categories);
+    resource!(posts);
 
     route.fallback(async || laravel::abort(404));
 }
