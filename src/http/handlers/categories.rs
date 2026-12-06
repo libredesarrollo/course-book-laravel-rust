@@ -37,7 +37,7 @@ pub async fn create() -> Page {
 
 pub async fn store(Valid(form): Valid<StoreCategory>) -> laravel::Result<Redirect> {
     // `form.slug` ya llega normalizado a minúsculas y validado
-    Ok(redirect!(categories::index))
+    Ok(redirect!(index))
 }
 
 // pub async fn store(Valid(form): Valid<StoreCategory>) -> laravel::Result<Redirect> {

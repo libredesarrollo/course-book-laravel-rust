@@ -19,9 +19,9 @@ fn main() {
 //   let resultado = sumar(5, 3); // Llamada normal (sin !)
 
   let n = 8;
-  let resultado = sumar(5, n); // Llamada normal (sin !)
+//   let resultado = sumar(5, n); // Llamada normal (sin !)
   
-  println!("Res: {:?}", resultado);
+//   println!("Res: {:?}", resultado);
 
   // macro
   // Funciona con un entero y una referencia (&n)
