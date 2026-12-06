@@ -23,3 +23,33 @@ export interface Post {
     updated_at: string;
     category?: Category;
 }
+
+export type SortDirection = 'asc' | 'desc';
+
+export interface PaginationLink {
+    url: string | null;
+    label: string;
+    active: boolean;
+}
+
+export interface Paginator<T> {
+    data: T[];
+    links: PaginationLink[];
+    current_page: number;
+    first_page_url: string | null;
+    from: number | null;
+    last_page: number;
+    last_page_url: string | null;
+    next_page_url: string | null;
+    path: string;
+    per_page: number;
+    prev_page_url: string | null;
+    to: number | null;
+    total: number;
+}
+
+export interface CategoryFilters {
+    search?: string | null;
+    sort_column?: string | null;
+    sort_direction?: SortDirection | null;
+}

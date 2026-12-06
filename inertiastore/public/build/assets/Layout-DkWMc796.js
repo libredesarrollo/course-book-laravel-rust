@@ -1,0 +1,1 @@
+import{K as e,O as t,S as n,U as r}from"./vue.runtime.esm-bundler-CtCFiPIT.js";var i={class:`px-4 py-6`},a=t({__name:`Layout`,props:{breadcrumbs:{default:()=>[]}},setup(t){return(t,a)=>(r(),n(`div`,i,[e(t.$slots,`default`)]))}});export{a as t};

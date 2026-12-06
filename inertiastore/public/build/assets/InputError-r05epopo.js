@@ -1,0 +1,1 @@
+import{O as e,Ot as t,S as n,U as r,ot as i,u as a,y as o}from"./vue.runtime.esm-bundler-CtCFiPIT.js";var s={class:`text-sm text-red-600 dark:text-red-500`},c=e({__name:`InputError`,props:{message:{}},setup(e){return(c,l)=>i((r(),n(`div`,null,[o(`p`,s,t(e.message),1)],512)),[[a,e.message]])}});export{c as t};
