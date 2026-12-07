@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { cn } from '../lib/cn';
 import type { User } from '../types';
 
-const links = [
+const adminLinks = [
     { href: '/categories', label: 'Categories' },
     { href: '/posts', label: 'Posts' },
 ];
@@ -20,29 +20,29 @@ export default function AppLayout({
 }) {
     const { url, flash, props } = usePage<{ user: User | null }>();
     const user = props.user;
+    const links = user?.role === 'admin' ? adminLinks : [];
     const success = flash.success;
 
     return (
         <div className="min-h-screen bg-zinc-50 text-zinc-900">
             <header className="border-b border-zinc-200 bg-white">
                 <nav className="mx-auto flex max-w-3xl items-center gap-6 px-6 py-4 text-sm font-medium">
-                    <Link href={user ? '/categories' : '/login'} className="font-semibold text-zinc-900">
+                    <Link href={user ? '/dashboard' : '/login'} className="font-semibold text-zinc-900">
                         testrust
                     </Link>
 
-                    {user &&
-                        links.map((link) => (
-                            <Link
-                                key={link.href}
-                                href={link.href}
-                                className={cn(
-                                    'transition',
-                                    url.startsWith(link.href) ? 'text-zinc-900' : 'text-zinc-500 hover:text-zinc-900',
-                                )}
-                            >
-                                {link.label}
-                            </Link>
-                        ))}
+                    {links.map((link) => (
+                        <Link
+                            key={link.href}
+                            href={link.href}
+                            className={cn(
+                                'transition',
+                                url.startsWith(link.href) ? 'text-zinc-900' : 'text-zinc-500 hover:text-zinc-900',
+                            )}
+                        >
+                            {link.label}
+                        </Link>
+                    ))}
 
                     {user && (
                         <div className="ml-auto flex items-center gap-4">

@@ -1,7 +1,10 @@
+export type UserRole = 'regular' | 'admin';
+
 export interface User {
     id: number;
     name: string;
     email: string;
+    role: UserRole;
 }
 
 export interface Category {

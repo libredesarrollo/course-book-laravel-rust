@@ -1,7 +1,6 @@
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
-use serde::Serialize;
 
 use crate::models::Category;
 
@@ -25,49 +24,10 @@ pub struct UpdateCategory {
     pub slug: String,
 }
 
-#[laravel::query]
-#[derive(Serialize)]
-pub struct CategoryIndexQuery {
-    pub search: Option<String>,
-    pub sort_column: Option<String>,
-    pub sort_direction: Option<String>,
-}
+pub async fn index() -> laravel::Result<Page> {
+    let categories = Category::query().order_by(Category::title.asc()).get().await?;
 
-pub async fn index(Query(query): Query<CategoryIndexQuery>) -> laravel::Result<Page> {
-    let mut categories = Category::query();
-
-    if let Some(search) = query.search.as_deref().map(str::trim).filter(|value| !value.is_empty()) {
-        categories = categories.filter(
-            Category::title.contains(search) | Category::slug.contains(search),
-        );
-    }
-
-    let sort_direction = query.sort_direction.as_deref().unwrap_or("asc");
-    let ascending = sort_direction != "desc";
-    let sort_column = match query.sort_column.as_deref() {
-        Some("id") | Some("slug") | Some("created_at") | Some("title") => {
-            query.sort_column.as_deref().unwrap_or("title")
-        }
-        _ => "title",
-    };
-
-    categories = match sort_column {
-        "id" if ascending => categories.order_by(Category::id.asc()),
-        "id" => categories.order_by(Category::id.desc()),
-        "slug" if ascending => categories.order_by(Category::slug.asc()),
-        "slug" => categories.order_by(Category::slug.desc()),
-        "created_at" if ascending => categories.order_by(Category::created_at.asc()),
-        "created_at" => categories.order_by(Category::created_at.desc()),
-        "title" if ascending => categories.order_by(Category::title.asc()).order_by(Category::id.asc()),
-        _ => categories.order_by(Category::title.desc()).order_by(Category::id.asc()),
-    };
-
-    let categories = categories.paginate(15).await?.with_query_string();
-
-    Ok(inertia::render(
-        "Categories/Index",
-        props! { categories, filters => query },
-    ))
+    Ok(inertia::render("Categories/Index", props! { categories }))
 }
 
 pub async fn create() -> Page {
@@ -75,28 +35,10 @@ pub async fn create() -> Page {
 }
 
 pub async fn store(Valid(form): Valid<StoreCategory>) -> laravel::Result<Redirect> {
-    let category = create!(Category { ..form }).await?;
-
-    inertia::flash("success", "Category created.")?;
-
-    Ok(redirect!(show, &category))
+    // `form.slug` ya llega normalizado a minúsculas y validado
+    create!(Category { ..form }).await?;
+    Ok(redirect!(index))
 }
-
-// pub async fn store(Valid(form): Valid<StoreCategory>) -> laravel::Result<Redirect> {
-// EJ 1
-// pub async fn store(request: Request) -> laravel::Result<Redirect> {
-//     // let category = create!(Category { ..form }).await?;
-
-//     // EJ 1
-//     let nc: NewCategory = request.parse()?;
-//     dbg!(&nc);
-//     Ok(redirect!(index))
-//     // EJ 1
-
-//     // inertia::flash("success", "Category created.")?;
-
-//     // Ok(redirect!(show, &category))
-// }
 
 //***** EJEMPLO 1 atributos macro Laravel
 // #[derive(Debug)]
@@ -122,7 +64,6 @@ pub async fn edit(category: Category) -> Page {
 }
 
 pub async fn update(mut category: Category, Valid(form): Valid<UpdateCategory>) -> laravel::Result<Redirect> {
-
     dbg!(&category);
 
     update!(category { ..form }).await?;

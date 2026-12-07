@@ -2,7 +2,7 @@ use app::models::{Category, Post, User};
 use laravel::testing::prelude::*;
 
 async fn signed_in() -> laravel::Result<User> {
-    User::factory().create().await
+    User::factory().admin().create().await
 }
 
 #[laravel::test]

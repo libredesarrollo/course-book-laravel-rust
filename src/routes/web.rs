@@ -2,7 +2,8 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 use laravel::routing::resource;
 
-use crate::http::handlers::{auth, categories, posts, welcome};
+use crate::http::handlers::{auth, categories, dashboard, posts, welcome};
+use crate::http::middleware::require_admin;
 
 pub fn routes(route: &mut Router) {
     route.get("/", welcome::show);
@@ -15,14 +16,14 @@ pub fn routes(route: &mut Router) {
     });
 
     route.middleware(Authenticate).group(|route| {
+        route.get("/dashboard", dashboard::show);
         route.post("/logout", auth::logout);
-
-        // resource!(categories);
-        // resource!(posts);
     });
 
-    resource!(categories);
-    resource!(posts);
+    route.middleware((Authenticate, require_admin)).group(|route| {
+        resource!(categories);
+        resource!(posts);
+    });
 
     route.fallback(async || laravel::abort(404));
 }

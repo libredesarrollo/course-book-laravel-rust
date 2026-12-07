@@ -1,4 +1,4 @@
-use app::models::User;
+use app::models::{User, UserRole};
 use laravel::testing::prelude::*;
 
 #[laravel::test]
@@ -22,7 +22,7 @@ async fn users_can_log_in(app: Application) -> laravel::Result<()> {
     app.post("/login")
         .form([("email", user.email.as_str()), ("password", "password")])
         .await
-        .assert_redirect_to("/categories")
+        .assert_redirect_to("/dashboard")
         .assert_authenticated_as(&user);
 
     Ok(())
@@ -48,7 +48,7 @@ async fn authenticated_users_are_redirected_away_from_the_login_page(app: Applic
     app.get("/login")
         .acting_as(&user)
         .await
-        .assert_redirect_to("/categories");
+        .assert_redirect_to("/dashboard");
 
     Ok(())
 }
@@ -85,11 +85,64 @@ async fn users_can_register(app: Application) -> laravel::Result<()> {
             ("password_confirmation", "secret123"),
         ])
         .await
-        .assert_redirect_to("/categories")
+        .assert_redirect_to("/dashboard")
         .assert_authenticated();
 
-    app.assert_database_has("users", json!({ "name": "New User", "email": "new@example.com" }))
+    app.assert_database_has(
+        "users",
+        json!({ "name": "New User", "email": "new@example.com", "role": "regular" }),
+    )
+    .await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn new_users_default_to_the_regular_role(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    assert_eq!(user.role, UserRole::Regular);
+
+    app.assert_database_has("users", json!({ "id": user.id, "role": "regular" }))
         .await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn regular_users_cannot_manage_content(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    app.get("/categories")
+        .acting_as(&user)
+        .await
+        .assert_forbidden()
+        .assert_inertia()
+        .component("Error")
+        .equals("error.status", 403);
+
+    app.get("/posts").acting_as(&user).await.assert_forbidden();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn admins_can_manage_content(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+
+    app.get("/categories")
+        .acting_as(&admin)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Categories/Index");
+
+    app.get("/posts")
+        .acting_as(&admin)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Posts/Index");
 
     Ok(())
 }
@@ -133,7 +186,7 @@ async fn authenticated_users_are_redirected_away_from_the_register_page(app: App
     app.get("/register")
         .acting_as(&user)
         .await
-        .assert_redirect_to("/categories");
+        .assert_redirect_to("/dashboard");
 
     Ok(())
 }

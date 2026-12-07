@@ -335,6 +335,7 @@
                     <li><a href="#validacion">Validación en el mismo archivo</a></li>
                     <li><a href="#argumentos">Argumentos = inyección + 404</a></li>
                     <li><a href="#auth">Login, registro y sesión</a></li>
+                    <li><a href="#roles">Roles y autorización</a></li>
                     <li><a href="#macros">Macros: create!, update!, redirect!</a></li>
                     <li><a href="#tabla">Tabla de equivalencias</a></li>
                     <li><a href="#errores">Errores típicos</a></li>
@@ -694,7 +695,7 @@
         ]);
     }
 
-    <span class="k">return</span> redirect()-&gt;intended(route(<span class="s">'categories.index'</span>));
+    <span class="k">return</span> redirect()-&gt;intended(route(<span class="s">'dashboard'</span>));
 }</code></pre>
                     </div>
                     <div>
@@ -730,7 +731,7 @@
 
     rate_limit::clear(&amp;key).<span class="a">await</span>?;
 
-    <span class="t">Ok</span>(<span class="t">Redirect</span>::intended(categories::index, ()))
+    <span class="t">Ok</span>(<span class="t">Redirect</span>::intended(dashboard::show, ()))
 }</code></pre>
                     </div>
                 </div>
@@ -761,9 +762,9 @@
                         <code>try/catch</code>: hace falta capturar el error para contar el intento antes de propagarlo.
                     </li>
                     <li>
-                        <strong><code>Redirect::intended(categories::index, ())</code></strong> es
+                        <strong><code>Redirect::intended(dashboard::show, ())</code></strong> es
                         <code>redirect()-&gt;intended()</code>: vuelve a la URL que el invitado intentó abrir, o a la
-                        categoría si no hay ninguna guardada.
+                        dashboard si no hay ninguna guardada.
                     </li>
                 </ul>
 
@@ -789,7 +790,7 @@
     $user = <span class="t">User</span>::create($validated);
     <span class="t">Auth</span>::login($user);
 
-    <span class="k">return</span> redirect()-&gt;route(<span class="s">'categories.index'</span>);
+    <span class="k">return</span> redirect()-&gt;route(<span class="s">'dashboard'</span>);
 }</code></pre>
                     </div>
                     <div>
@@ -820,7 +821,7 @@
 
     inertia::flash(<span class="s">"success"</span>, <span class="s">"Account created."</span>)?;
 
-    <span class="t">Ok</span>(<span class="a">redirect!</span>(categories::index))
+    <span class="t">Ok</span>(<span class="a">redirect!</span>(dashboard::show))
 }</code></pre>
                     </div>
                 </div>
@@ -1095,9 +1096,195 @@ route.middleware(<span class="t">Authenticate</span>).group(|route| {
                 </div>
             </section>
 
+            <section id="roles">
+                <h2><span class="num">7</span> Roles y autorización: solo el admin entra al CRUD</h2>
+
+                <p>
+                    La autenticación responde «quién eres»; la autorización responde «qué puedes hacer». En este
+                    proyecto el CRUD de categorías y posts es solo para administradores. El rol vive en la tabla
+                    <code>users</code>, se comprueba en un middleware y el rechazo se explica en una página de Inertia.
+                </p>
+
+                <h3>El rol en la base de datos</h3>
+                <p>
+                    Una migración añade la columna con un valor por defecto. Así los usuarios que ya existen y los
+                    nuevos quedan como <code>regular</code> sin tocar cada inserción:
+                </p>
+
+                <pre><code><span class="k">pub async fn</span> <span class="n">migrate</span>(tx: &amp;<span class="k">mut</span> <span class="t">AnyTransaction</span>&lt;<span class="s">'_</span>&gt;) -&gt; <span class="t">laravel::Result</span>&lt;()&gt; {
+    tx.<span class="n">schema</span>()
+        .<span class="n">alter</span>(<span class="s">"users"</span>, |table| {
+            table
+                .<span class="n">enumeration</span>(<span class="s">"role"</span>, [<span class="s">"regular"</span>, <span class="s">"admin"</span>])
+                .<span class="n">default</span>(<span class="s">"regular"</span>);
+        })
+        .<span class="a">await</span>
+}</code></pre>
+
+                <p>
+                    En el modelo, un <code>enum</code> de Rust evita strings sueltos. <code>#[derive(Enum)]</code> es lo
+                    que permite usarlo como columna tipada, y <code>#[default]</code> le dice al framework que la base
+                    de datos asigna el valor si se omite al crear:
+                </p>
+
+                <pre><code><span class="a">#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Enum)]</span>
+<span class="a">#[serde(rename_all = "snake_case")]</span>
+<span class="k">pub enum</span> <span class="t">UserRole</span> {
+    <span class="a">#[default]</span>
+    Regular,
+    Admin,
+}
+
+<span class="a">#[model]</span>
+<span class="a">#[derive(Authenticatable)]</span>
+<span class="k">pub struct</span> <span class="t">User</span> {
+    <span class="c">// ...</span>
+    <span class="a">#[default]</span>
+    <span class="k">pub</span> role: <span class="t">UserRole</span>,
+    <span class="c">// ...</span>
+}
+
+<span class="k">impl</span> <span class="t">User</span> {
+    <span class="k">pub fn</span> <span class="n">is_admin</span>(&amp;self) -&gt; <span class="t">bool</span> {
+        self.role == <span class="t">UserRole</span>::Admin
+    }
+}</code></pre>
+
+                <p>
+                    El registro no recibe el rol desde el formulario. El handler crea el usuario sin ese campo y la base
+                    de datos aplica <code>regular</code>. Un cliente no puede hacerse admin enviando
+                    <code>role=admin</code>.
+                </p>
+
+                <h3>El middleware que corta el paso</h3>
+
+                <div class="compare">
+                    <div>
+                        <div class="label php">Laravel PHP</div>
+                        <pre><code><span class="c">// app/Http/Middleware/EnsureUserIsAdmin.php</span>
+<span class="k">public function</span> handle(<span class="t">Request</span> $request, <span class="t">Closure</span> $next)
+{
+    <span class="k">if</span> (! $request-&gt;user()?-&gt;isAdmin()) {
+        <span class="k">abort</span>(<span class="n">403</span>);
+    }
+
+    <span class="k">return</span> $next($request);
+}
+
+<span class="c">// routes/web.php</span>
+<span class="t">Route</span>::middleware([<span class="s">'auth'</span>, <span class="s">'admin'</span>])
+    -&gt;<span class="n">group</span>(<span class="k">function</span> () {
+        <span class="t">Route</span>::resource(<span class="s">'categories'</span>, <span class="t">CategoryController</span>::<span class="k">class</span>);
+        <span class="t">Route</span>::resource(<span class="s">'posts'</span>, <span class="t">PostController</span>::<span class="k">class</span>);
+    });</code></pre>
+                    </div>
+                    <div>
+                        <div class="label rust">Laravel for Rust</div>
+                        <pre><code><span class="a">#[middleware]</span>
+<span class="k">pub async fn</span> <span class="n">require_admin</span>(
+    auth: <span class="t">Auth</span>&lt;<span class="t">User</span>&gt;,
+    request: <span class="t">Request</span>,
+    next: <span class="t">Next</span>,
+) -&gt; <span class="t">laravel::Result</span>&lt;<span class="t">Response</span>&gt; {
+    <span class="k">let</span> user = auth.<span class="n">user</span>().<span class="a">await</span>?;
+
+    <span class="k">if</span> !user.<span class="n">is_some_and</span>(|user| user.<span class="n">is_admin</span>()) {
+        laravel::<span class="n">abort!</span>(<span class="n">403</span>);
+    }
+
+    <span class="t">Ok</span>(next.<span class="n">run</span>(request).<span class="a">await</span>)
+}
+
+<span class="c">// src/routes/web.rs</span>
+route
+    .<span class="n">middleware</span>((<span class="t">Authenticate</span>, require_admin))
+    .<span class="n">group</span>(|route| {
+        <span class="n">resource!</span>(categories);
+        <span class="n">resource!</span>(posts);
+    });</code></pre>
+                    </div>
+                </div>
+
+                <ul>
+                    <li>
+                        <strong><code>abort!(403)</code> con <code>!</code></strong> devuelve el error y corta el
+                        handler. <code>laravel::abort(403)</code> sin la macro solo construye un valor que el compilador
+                        avisa que no se usa.
+                    </li>
+                    <li>
+                        <strong>El middleware se ejecuta después de <code>Authenticate</code></strong
+                        >: si no hay sesión, el invitado va al login; si hay sesión pero es regular, recibe
+                        <code>403</code>. Por eso el grupo incluye los dos middleware.
+                    </li>
+                    <li>
+                        <strong>El extractor <code>Auth&lt;User&gt;</code> va antes de <code>request</code></strong
+                        >. Los middleware aceptan argumentos extraídos delante de <code>Request</code> y
+                        <code>Next</code>.
+                    </li>
+                    <li>
+                        <strong>Ocultar enlaces no es autorizar.</strong> El layout esconde «Categories» y «Posts» a los
+                        usuarios regulares, pero la protección real es este middleware: escribir la URL a mano también
+                        devuelve <code>403</code>.
+                    </li>
+                </ul>
+
+                <h3>Una página 403 que explica el motivo</h3>
+                <p>
+                    <code>HandleInertiaRequests</code> ya devuelve <code>Some("Error")</code> en
+                    <code>error_page</code>, así que cualquier error se renderiza con el componente <code>Error</code> y
+                    recibe <code>{ status, message }</code>. Basta con mirar el estado para dar un mensaje útil:
+                </p>
+
+                <pre><code><span class="k">export default function</span> <span class="n">Error</span>({ error }: <span class="t">Props</span>) {
+    <span class="k">const</span> forbidden = error.status === <span class="n">403</span>;
+
+    <span class="k">return</span> (
+        &lt;<span class="t">main</span>&gt;
+            &lt;<span class="t">h1</span>&gt;{forbidden ? <span class="s">'Admin role required'</span> : <span class="s">'Something went wrong'</span>}&lt;/<span class="t">h1</span>&gt;
+            &lt;<span class="t">p</span>&gt;
+                {forbidden
+                    ? <span class="s">'This area is only available to administrators...'</span>
+                    : error.message}
+            &lt;/<span class="t">p</span>&gt;
+        &lt;/<span class="t">main</span>&gt;
+    );
+}</code></pre>
+
+                <p>
+                    En PHP el equivalente es <code>resources/views/errors/403.blade.php</code>. La diferencia es que
+                    aquí la página es un componente de Inertia: comparte layout, props y navegación con el resto de la
+                    aplicación.
+                </p>
+
+                <h3>Probarlo</h3>
+                <pre><code><span class="a">#[laravel::test]</span>
+<span class="k">async fn</span> <span class="n">regular_users_cannot_manage_content</span>(app: <span class="t">Application</span>) -&gt; <span class="t">laravel::Result</span>&lt;()&gt; {
+    <span class="k">let</span> user = <span class="t">User</span>::<span class="n">factory</span>().<span class="n">create</span>().<span class="a">await</span>?;
+
+    app.<span class="n">get</span>(<span class="s">"/categories"</span>)
+        .<span class="n">acting_as</span>(&amp;user)
+        .<span class="a">await</span>
+        .<span class="n">assert_forbidden</span>();
+
+    <span class="t">Ok</span>(())
+}</code></pre>
+
+                <p>
+                    El factory tiene un estado <code>admin()</code> para el caso contrario:
+                    <code>User::factory().admin().create().await?</code>. Los tests del CRUD lo usan, y los tests de
+                    autenticación comprueban que el registro crea <code>regular</code>.
+                </p>
+
+                <div class="ok">
+                    <strong>Lo que no cambia:</strong> el rol es un dato más del usuario, la autorización se decide en
+                    el servidor y el <code>403</code> tiene su propia página. Rust añade el enum tipado y el
+                    <code>abort!</code>; PHP añade <code>Gate</code> y <code>Policy</code> para reglas más finas.
+                </div>
+            </section>
+
             <section id="macros">
                 <h2>
-                    <span class="num">7</span> Macros: <code>create!</code>, <code>update!</code>,
+                    <span class="num">8</span> Macros: <code>create!</code>, <code>update!</code>,
                     <code>redirect!</code>, <code>props!</code>
                 </h2>
 
@@ -1146,7 +1333,7 @@ route.middleware(<span class="t">Authenticate</span>).group(|route| {
             </section>
 
             <section id="tabla">
-                <h2><span class="num">8</span> Tabla de equivalencias</h2>
+                <h2><span class="num">9</span> Tabla de equivalencias</h2>
 
                 <table>
                     <thead>
@@ -1217,7 +1404,7 @@ route.middleware(<span class="t">Authenticate</span>).group(|route| {
             </section>
 
             <section id="errores">
-                <h2><span class="num">9</span> Errores típicos al empezar</h2>
+                <h2><span class="num">10</span> Errores típicos al empezar</h2>
 
                 <ol>
                     <li>
@@ -1269,8 +1456,8 @@ route.middleware(<span class="t">Authenticate</span>).group(|route| {
 
             <footer>
                 Documento generado para el proyecto <code>testrust</code>. Ejemplos base:
-                <code>src/http/handlers/categories.rs</code> y <code>src/http/handlers/auth.rs</code>. Para abrirlo:
-                <code>xdg-open laravel-rust-vs-php.html</code>.
+                <code>src/http/handlers/categories.rs</code>, <code>src/http/handlers/auth.rs</code> y
+                <code>src/http/middleware/admin.rs</code>. Para abrirlo: <code>xdg-open laravel-rust-vs-php.html</code>.
             </footer>
         </div>
     </body>

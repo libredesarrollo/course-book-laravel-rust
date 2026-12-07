@@ -3,7 +3,7 @@ use laravel::model::create;
 use laravel::testing::prelude::*;
 
 async fn signed_in() -> laravel::Result<User> {
-    User::factory().create().await
+    User::factory().admin().create().await
 }
 
 #[laravel::test]
@@ -27,65 +27,9 @@ async fn categories_are_listed_by_title(app: Application) -> laravel::Result<()>
         .assert_ok()
         .assert_inertia()
         .component("Categories/Index")
-        .has_count("categories.data", 2)
-        .equals("categories.data.0.title", "Alpha")
-        .equals("categories.data.1.title", "Zeta");
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn categories_can_be_searched(app: Application) -> laravel::Result<()> {
-    let user = signed_in().await?;
-
-    create!(Category {
-        title: "Hardware",
-        slug: "hardware"
-    })
-    .await?;
-    create!(Category {
-        title: "Books",
-        slug: "books"
-    })
-    .await?;
-
-    app.get("/categories?search=hard")
-        .acting_as(&user)
-        .await
-        .assert_ok()
-        .assert_inertia()
-        .component("Categories/Index")
-        .has_count("categories.data", 1)
-        .equals("categories.data.0.title", "Hardware")
-        .equals("filters.search", "hard");
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn categories_can_be_sorted(app: Application) -> laravel::Result<()> {
-    let user = signed_in().await?;
-
-    create!(Category {
-        title: "Alpha",
-        slug: "alpha"
-    })
-    .await?;
-    create!(Category {
-        title: "Zeta",
-        slug: "zeta"
-    })
-    .await?;
-
-    app.get("/categories?sort_column=title&sort_direction=desc")
-        .acting_as(&user)
-        .await
-        .assert_ok()
-        .assert_inertia()
-        .component("Categories/Index")
-        .has_count("categories.data", 2)
-        .equals("categories.data.0.title", "Zeta")
-        .equals("categories.data.1.title", "Alpha");
+        .has_count("categories", 2)
+        .equals("categories.0.title", "Alpha")
+        .equals("categories.1.title", "Zeta");
 
     Ok(())
 }
@@ -115,9 +59,9 @@ async fn categories_can_be_created(app: Application) -> laravel::Result<()> {
         .await
         .assert_ok()
         .assert_inertia()
-        .component("Categories/Show")
-        .equals("category.slug", "hardware")
-        .flash("success", "Category created.");
+        .component("Categories/Index")
+        .has_count("categories", 1)
+        .equals("categories.0.slug", "hardware");
 
     app.assert_database_has("categories", json!({ "title": "Hardware", "slug": "hardware" }))
         .await;

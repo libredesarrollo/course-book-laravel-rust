@@ -6,7 +6,7 @@ use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
 use laravel::validation::ValidRequest;
 
-use crate::http::handlers::categories;
+use crate::http::handlers::dashboard;
 use crate::models::User;
 
 #[laravel::input]
@@ -45,7 +45,6 @@ pub async fn show_register() -> Page {
 pub async fn login(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Result<Redirect> {
     let limit = Limit::per_minute(5);
 
-
     /*
     • "login:{}|{}": Es la plantilla del texto. Las llaves {} actúan como marcadores de posición que serán reemplazados por los valores que se pasan después.
     • login.email: El primer valor que reemplaza al primer {}. Obtiene el correo desde una estructura o variable login.
@@ -68,7 +67,7 @@ pub async fn login(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Res
 
     rate_limit::clear(&key).await?;
 
-    Ok(Redirect::intended(categories::index, ()))
+    Ok(Redirect::intended(dashboard::show, ()))
 }
 
 pub async fn register(auth: Auth<User>, Valid(form): Valid<Register>) -> laravel::Result<Redirect> {
@@ -83,7 +82,7 @@ pub async fn register(auth: Auth<User>, Valid(form): Valid<Register>) -> laravel
 
     inertia::flash("success", "Account created.")?;
 
-    Ok(redirect!(categories::index))
+    Ok(redirect!(dashboard::show))
 }
 
 pub async fn logout(auth: Auth<User>, inertia: Inertia) -> laravel::Result<Redirect> {

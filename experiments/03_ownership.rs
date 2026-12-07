@@ -7,12 +7,12 @@ fn main() {
   println!("u: {:?}", u); 
 
   let nc = String::from("Libros"); // 'nc' es el dueño del texto
-  let otro = nc; // El ownership se MUEVE a 'otro'. 'nc' muere aquí.
+  let otro = nc.clone(); // El ownership se MUEVE a 'otro'. 'nc' muere aquí.
 
   //******** tipos complejos
   // ERROR borrow of moved value: nc
   // Ese código NO compilará y te lanzará un error (borrow of moved value: nc) porque intentas imprimir nc después de haberle regalado su propiedad a otro.
-  // println!("Res: {:?}", nc); 
+  println!("Res: {:?}", nc); 
 
   println!("Res: {:?}", otro); 
 
