@@ -2,7 +2,7 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 use laravel::routing::resource;
 
-use crate::http::handlers::{auth, categories, dashboard, posts, welcome};
+use crate::http::handlers::{auth, categories, contact, dashboard, posts, welcome};
 use crate::http::middleware::require_admin;
 
 pub fn routes(route: &mut Router) {
@@ -20,9 +20,31 @@ pub fn routes(route: &mut Router) {
         route.post("/logout", auth::logout);
     });
 
-    route.middleware((Authenticate, require_admin)).group(|route| {
+    route.middleware(Authenticate).group(|route| {
         resource!(categories);
         resource!(posts);
+
+        route.prefix("contact").group(|route| {
+            route.get("/contact-general/create", contact::general::create);
+            route.post("/contact-general", contact::general::store);
+            route.get("/contact-general/{contact_general}/edit", contact::general::edit);
+            route.put("/contact-general/{contact_general}", contact::general::update);
+
+            // route.get("/contact-company/create", contact::company::create);
+            route.post("/contact-company", contact::company::store);
+            // route.get("/contact-company/{contact_company}/edit", contact::company::edit);
+            route.put("/contact-company/{contact_company}", contact::company::update);
+
+            // route.get("/contact-person/create", contact::person::create);
+            route.post("/contact-person", contact::person::store);
+            // route.get("/contact-person/{contact_person}/edit", contact::person::edit);
+            route.put("/contact-person/{contact_person}", contact::person::update);
+
+            // route.get("/contact-detail/create", contact::detail::create);
+            route.post("/contact-detail", contact::detail::store);
+            // route.get("/contact-detail/{contact_detail}/edit", contact::detail::edit);
+            route.put("/contact-detail/{contact_detail}", contact::detail::update);
+        });
     });
 
     route.fallback(async || laravel::abort(404));

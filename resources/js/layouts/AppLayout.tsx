@@ -7,6 +7,7 @@ import type { User } from '../types';
 const adminLinks = [
     { href: '/categories', label: 'Categories' },
     { href: '/posts', label: 'Posts' },
+    { href: '/contact/contact-general/create', label: 'Contact' },
 ];
 
 export default function AppLayout({

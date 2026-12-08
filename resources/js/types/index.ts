@@ -56,3 +56,49 @@ export interface CategoryFilters {
     sort_column?: string | null;
     sort_direction?: SortDirection | null;
 }
+
+export type ContactType = 'company' | 'person';
+export type ContactChoice = 'advert' | 'post' | 'course' | 'movie' | 'other';
+
+export interface ContactCompany {
+    id: number;
+    name: string;
+    identification: string;
+    email: string;
+    extra: string;
+    choices: ContactChoice;
+    contact_general_id: number;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface ContactPerson {
+    id: number;
+    name: string;
+    surname: string;
+    choices: ContactChoice;
+    other: string;
+    contact_general_id: number;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface ContactDetail {
+    id: number;
+    extra: string;
+    contact_general_id: number;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface ContactGeneral {
+    id: number;
+    subject: string;
+    message: string;
+    type: ContactType;
+    created_at: string;
+    updated_at: string;
+    company?: ContactCompany | null;
+    person?: ContactPerson | null;
+    detail?: ContactDetail | null;
+}

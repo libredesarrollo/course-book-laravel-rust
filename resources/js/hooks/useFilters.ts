@@ -5,7 +5,15 @@ type FilterValue = string | number | boolean | null | undefined;
 type Filters = Record<string, FilterValue>;
 
 export function useFilters<T extends Filters>(baseUrl: string, initialFilters: T) {
+    // declara una variable de estado tipada en React (equivalente a ref en Vue)
+    /*
+    useState(...) devuelve un par:
+        - posición 1: el valor (filters)
+        - posición 2: la función para cambiarlo (setFilters)
+    */
     const [filters, setFilters] = useState<T>(initialFilters);
+
+    console.log(filters)
     const filtersRef = useRef(filters);
     filtersRef.current = filters;
 
@@ -24,12 +32,21 @@ export function useFilters<T extends Filters>(baseUrl: string, initialFilters: T
             query[key] = String(value);
         }
 
+        console.log(query)
+
         router.get(baseUrl, query, {
             preserveScroll: true,
             preserveState: true,
             replace: true,
         });
     }
+
+    /*
+    Acepta 2 tipos de argumento:
+    - string -> nombre de columna para ordenar (ej. "title")
+    - Partial<T> -> un objeto con filtros a actualizar (ej. { search: "abc" })
+    - undefined -> aplica los filtros actuales tal cual
+    */
 
     function applyFilters(next?: Partial<T> | string) {
         let params: Record<string, FilterValue> = { ...filtersRef.current };
