@@ -29,11 +29,7 @@ pub async fn store(Valid(form): Valid<GeneralRequest>) -> laravel::Result<Redire
 
 pub async fn edit(mut contact_general: ContactGeneral) -> laravel::Result<Page> {
     contact_general
-        .load((
-            ContactGeneral::company,
-            ContactGeneral::person,
-            ContactGeneral::detail,
-        ))
+        .load((ContactGeneral::company, ContactGeneral::person, ContactGeneral::detail))
         .await?;
 
     let step = get_step(&contact_general).await?;

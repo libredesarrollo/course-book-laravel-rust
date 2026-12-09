@@ -37,9 +37,7 @@ pub async fn index(Query(query): Query<CategoryIndexQuery>) -> laravel::Result<P
     let mut categories = Category::query();
 
     if let Some(search) = query.search.as_deref().map(str::trim).filter(|value| !value.is_empty()) {
-        categories = categories.filter(
-            Category::title.contains(search) | Category::slug.contains(search),
-        );
+        categories = categories.filter(Category::title.contains(search) | Category::slug.contains(search));
     }
 
     /*
@@ -138,7 +136,6 @@ pub async fn edit(category: Category) -> Page {
 }
 
 pub async fn update(mut category: Category, Valid(form): Valid<UpdateCategory>) -> laravel::Result<Redirect> {
-
     dbg!(&category);
 
     update!(category { ..form }).await?;

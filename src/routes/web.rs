@@ -2,7 +2,7 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 use laravel::routing::resource;
 
-use crate::http::handlers::{auth, categories, contact, dashboard, posts, welcome};
+use crate::http::handlers::{auth, blog, categories, contact, dashboard, posts, welcome};
 use crate::http::middleware::require_admin;
 
 pub fn routes(route: &mut Router) {
@@ -21,9 +21,6 @@ pub fn routes(route: &mut Router) {
     });
 
     route.middleware(Authenticate).group(|route| {
-        resource!(categories);
-        resource!(posts);
-
         route.prefix("contact").group(|route| {
             route.get("/contact-general/create", contact::general::create);
             route.post("/contact-general", contact::general::store);
@@ -45,6 +42,18 @@ pub fn routes(route: &mut Router) {
             // route.get("/contact-detail/{contact_detail}/edit", contact::detail::edit);
             route.put("/contact-detail/{contact_detail}", contact::detail::update);
         });
+    });
+
+    route.middleware((Authenticate, require_admin)).group(|route| {
+        resource!(categories);
+        resource!(posts);
+    });
+
+    route.prefix("blog").group(|route| {
+        // laravel db:seed posts 
+        route.get("/", blog::index);
+        route.get("/infinite-scroll/posts", blog::infinite_scroll);
+        route.get("/{post:slug}", blog::show);
     });
 
     route.fallback(async || laravel::abort(404));

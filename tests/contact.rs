@@ -1,4 +1,4 @@
-use app::models::{ContactCompany, ContactDetail, ContactGeneral, ContactPerson, User};
+use app::models::{ContactGeneral, ContactPerson, User};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
@@ -26,11 +26,7 @@ async fn contact_general_can_be_created(app: Application) -> laravel::Result<()>
     let user = signed_in().await?;
 
     app.post("/contact/contact-general")
-        .form([
-            ("subject", "Hello"),
-            ("message", "Need help"),
-            ("type", "company"),
-        ])
+        .form([("subject", "Hello"), ("message", "Need help"), ("type", "company")])
         .acting_as(&user)
         .follow_redirects()
         .await

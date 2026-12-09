@@ -15,12 +15,18 @@ export interface Category {
     updated_at: string;
 }
 
+export type PostType = 'advert' | 'post' | 'course' | 'movie';
+
 export interface Post {
     id: number;
     category_id: number;
     title: string;
     slug: string;
     description: string;
+    type: PostType;
+    date: string | null;
+    image: string | null;
+    text: string | null;
     posted: boolean;
     created_at: string;
     updated_at: string;
@@ -53,6 +59,16 @@ export interface Paginator<T> {
 
 export interface CategoryFilters {
     search?: string | null;
+    sort_column?: string | null;
+    sort_direction?: SortDirection | null;
+}
+
+export interface BlogFilters {
+    type?: PostType | null;
+    category_id?: number | null;
+    search?: string | null;
+    from?: string | null;
+    to?: string | null;
     sort_column?: string | null;
     sort_direction?: SortDirection | null;
 }

@@ -11,5 +11,5 @@ pub use contact_company::ContactCompany;
 pub use contact_detail::ContactDetail;
 pub use contact_general::ContactGeneral;
 pub use contact_person::ContactPerson;
-pub use post::{Post, PostFactory};
+pub use post::{Post, PostFactory, PostType};
 pub use user::{User, UserFactory, UserRole};

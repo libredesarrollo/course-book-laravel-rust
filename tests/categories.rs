@@ -27,9 +27,9 @@ async fn categories_are_listed_by_title(app: Application) -> laravel::Result<()>
         .assert_ok()
         .assert_inertia()
         .component("Categories/Index")
-        .has_count("categories", 2)
-        .equals("categories.0.title", "Alpha")
-        .equals("categories.1.title", "Zeta");
+        .has_count("categories.data", 2)
+        .equals("categories.data.0.title", "Alpha")
+        .equals("categories.data.1.title", "Zeta");
 
     Ok(())
 }
@@ -59,9 +59,9 @@ async fn categories_can_be_created(app: Application) -> laravel::Result<()> {
         .await
         .assert_ok()
         .assert_inertia()
-        .component("Categories/Index")
-        .has_count("categories", 1)
-        .equals("categories.0.slug", "hardware");
+        .component("Categories/Show")
+        .equals("category.slug", "hardware")
+        .flash("success", "Category created.");
 
     app.assert_database_has("categories", json!({ "title": "Hardware", "slug": "hardware" }))
         .await;

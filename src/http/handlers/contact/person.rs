@@ -34,10 +34,7 @@ pub async fn edit(contact_person: ContactPerson) -> Page {
     inertia::render("Contact/Person/Form", props! { contactPerson => contact_person })
 }
 
-pub async fn update(
-    mut contact_person: ContactPerson,
-    Valid(form): Valid<PersonRequest>,
-) -> laravel::Result<Redirect> {
+pub async fn update(mut contact_person: ContactPerson, Valid(form): Valid<PersonRequest>) -> laravel::Result<Redirect> {
     update!(contact_person { ..form }).await?;
     let general = ContactGeneral::find_or_fail(contact_person.contact_general_id).await?;
 
