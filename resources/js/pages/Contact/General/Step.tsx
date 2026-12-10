@@ -43,7 +43,7 @@ function StepIndicator({ currentStep }: { currentStep: number }) {
 
 export default function Step({ contactGeneral, step: serverStep }: Props) {
     const [localStep, setLocalStep] = useState<number | null>(null);
-
+  
     useEffect(() => {
         return router.on('success', () => setLocalStep(null));
     }, []);

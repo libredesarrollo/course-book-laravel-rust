@@ -2,7 +2,7 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 use laravel::routing::resource;
 
-use crate::http::handlers::{auth, blog, categories, contact, dashboard, posts, welcome};
+use crate::http::handlers::{auth, blog, categories, contact, dashboard, posts, todos, welcome};
 use crate::http::middleware::require_admin;
 
 pub fn routes(route: &mut Router) {
@@ -18,6 +18,16 @@ pub fn routes(route: &mut Router) {
     route.middleware(Authenticate).group(|route| {
         route.get("/dashboard", dashboard::show);
         route.post("/logout", auth::logout);
+
+        route.prefix("todo").group(|route| {
+            route.get("/", todos::index);
+            route.post("/", todos::store);
+            route.put("/status/{todo}", todos::status);
+            route.post("/order", todos::order);
+            route.delete("/destroy-all", todos::destroy_all);
+            route.put("/{todo}", todos::update);
+            route.delete("/{todo}", todos::destroy);
+        });
     });
 
     route.middleware(Authenticate).group(|route| {

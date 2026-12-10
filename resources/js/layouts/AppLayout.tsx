@@ -10,6 +10,8 @@ const adminLinks = [
     { href: '/contact/contact-general/create', label: 'Contact' },
 ];
 
+const userLinks = [{ href: '/todo', label: 'Todos' }];
+
 export default function AppLayout({
     title,
     action,
@@ -21,7 +23,7 @@ export default function AppLayout({
 }) {
     const { url, flash, props } = usePage<{ user: User | null }>();
     const user = props.user;
-    const links = user?.role === 'admin' ? adminLinks : [];
+    const links = user ? [...(user.role === 'admin' ? adminLinks : []), ...userLinks] : [];
     const success = flash.success;
 
     return (
