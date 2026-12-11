@@ -19,6 +19,7 @@ pub struct ShoppingCart {
     pub user: BelongsTo<User>,
 }
 
+// define una constante asociada a la estructura ShoppingCart llamada SESSION_KEY con el valor "cart".
 impl ShoppingCart {
     pub const SESSION_KEY: &'static str = "cart";
 }

@@ -1,8 +1,13 @@
+use laravel::http::UploadedFile;
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
+use laravel::storage;
 
 use crate::models::{Category, Post};
+
+const UPLOAD_DISK: &str = "uploads";
+const UPLOAD_DIRECTORY: &str = "post";
 
 #[laravel::input(fills = Post)]
 #[validate(anyone)]
@@ -18,6 +23,9 @@ pub struct StorePost {
     pub description: String,
     #[serde(default)]
     pub posted: bool,
+    #[fill(skip)]
+    #[validate(mimes("jpg", "jpeg", "png", "gif"), max_kilobytes(10240))]
+    pub image: Option<UploadedFile>,
 }
 
 #[laravel::input(fills = Post)]
@@ -34,6 +42,9 @@ pub struct UpdatePost {
     pub description: String,
     #[serde(default)]
     pub posted: bool,
+    #[fill(skip)]
+    #[validate(mimes("jpg", "jpeg", "png", "gif"), max_kilobytes(10240))]
+    pub image: Option<UploadedFile>,
 }
 
 pub async fn index() -> laravel::Result<Page> {
@@ -53,7 +64,11 @@ pub async fn create() -> laravel::Result<Page> {
 }
 
 pub async fn store(Valid(form): Valid<StorePost>) -> laravel::Result<Redirect> {
-    let post = create!(Post { ..form }).await?;
+    let mut post = create!(Post { ..&form }).await?;
+
+    if let Some(image) = &form.image {
+        save_image(&mut post, image).await?;
+    }
 
     inertia::flash("success", "Post created.")?;
 
@@ -73,7 +88,11 @@ pub async fn edit(post: Post) -> laravel::Result<Page> {
 }
 
 pub async fn update(mut post: Post, Valid(form): Valid<UpdatePost>) -> laravel::Result<Redirect> {
-    update!(post { ..form }).await?;
+    update!(post { ..&form }).await?;
+
+    if let Some(image) = &form.image {
+        save_image(&mut post, image).await?;
+    }
 
     inertia::flash("success", "Post updated.")?;
 
@@ -86,6 +105,21 @@ pub async fn destroy(post: Post) -> laravel::Result<Redirect> {
     inertia::flash("success", "Post deleted.")?;
 
     Ok(redirect!(index))
+}
+
+async fn save_image(post: &mut Post, image: &UploadedFile) -> laravel::Result<()> {
+    let disk = storage::disk(UPLOAD_DISK)?;
+
+    if let Some(previous) = post.image.as_deref().filter(|name| !name.is_empty()) {
+        disk.delete(&format!("{UPLOAD_DIRECTORY}/{previous}")).await?;
+    }
+
+    let path = image.store(UPLOAD_DIRECTORY).disk(UPLOAD_DISK).await?;
+    let filename = path.rsplit('/').next().unwrap_or(&path);
+
+    post.update().image(filename.to_string()).await?;
+
+    Ok(())
 }
 
 async fn categories() -> laravel::Result<Vec<Category>> {

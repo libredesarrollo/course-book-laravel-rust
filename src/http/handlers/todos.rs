@@ -126,11 +126,11 @@ fn ensure_owner(user: &Authenticated<User>, todo: &Todo) -> laravel::Result<()> 
     Ok(())
 }
 
-fn random_fails() -> bool {
-    let nanos = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .subsec_nanos();
+// fn random_fails() -> bool {
+//     let nanos = SystemTime::now()
+//         .duration_since(UNIX_EPOCH)
+//         .unwrap_or_default()
+//         .subsec_nanos();
 
-    nanos % 10 < 7
-}
+//     nanos % 10 < 7
+// }

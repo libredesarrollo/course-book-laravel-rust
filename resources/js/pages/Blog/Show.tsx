@@ -12,8 +12,12 @@ interface Props {
 
 export default function Show({ post }: Props) {
     const date = post.date ?? post.created_at.slice(0, 10);
+
+    // usePage().props no lee la sesión directamente. 
+    // lee los datos que el servidor en Rust ya extrajo de la sesión y 
+    // envió como JSON al cargar o actualizar la página.
     const { cart } = usePage<{ cart: CartMap }>().props;
-    const inCart = Boolean(cart?.[post.id]);
+    const inCart = Boolean(cart?.[post.id]); // { "5": [{ id: 5, ... }, 2] }
 
     return (
         <PublicLayout>

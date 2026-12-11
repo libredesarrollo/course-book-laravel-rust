@@ -44,6 +44,17 @@ export default function Show({ post }: Props) {
                 </div>
             </dl>
 
+            {post.image && (
+                <section className="mt-6 rounded-lg border border-zinc-200 bg-white p-6">
+                    <h2 className="text-xs font-medium uppercase tracking-wide text-zinc-500">Image</h2>
+                    <img
+                        src={`/image/post/${post.image}`}
+                        alt=""
+                        className="mt-3 max-h-72 rounded-md border border-zinc-200 object-contain"
+                    />
+                </section>
+            )}
+
             <section className="mt-6 rounded-lg border border-zinc-200 bg-white p-6">
                 <h2 className="text-xs font-medium uppercase tracking-wide text-zinc-500">Description</h2>
                 <p className="mt-2 whitespace-pre-line text-sm text-zinc-900">{post.description}</p>
