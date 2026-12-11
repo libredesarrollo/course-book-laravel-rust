@@ -45,10 +45,7 @@ pub async fn index(user: Authenticated<User>) -> laravel::Result<Page> {
 }
 
 pub async fn store(user: Authenticated<User>, Valid(form): Valid<StoreTodo>) -> laravel::Result<Redirect> {
-    let count = Todo::query()
-        .filter(Todo::user_id.eq(user.id))
-        .count()
-        .await? as i64;
+    let count = Todo::query().filter(Todo::user_id.eq(user.id)).count().await? as i64;
 
     create!(Todo {
         user_id: user.id,
@@ -81,10 +78,7 @@ pub async fn destroy(user: Authenticated<User>, todo: Todo) -> laravel::Result<R
 }
 
 pub async fn destroy_all(user: Authenticated<User>) -> laravel::Result<Redirect> {
-    Todo::query()
-        .filter(Todo::user_id.eq(user.id))
-        .delete()
-        .await?;
+    Todo::query().filter(Todo::user_id.eq(user.id)).delete().await?;
 
     Ok(redirect!(index))
 }
@@ -96,11 +90,11 @@ pub async fn status(
 ) -> laravel::Result<Redirect> {
     ensure_owner(&user, &todo)?;
 
-    tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+    //tokio::time::sleep(std::time::Duration::from_secs(2)).await;
 
-    if random_fails() {
-        laravel::validation::invalid!(status => "Random error occurred - optimistic update will rollback");
-    }
+    // if random_fails() {
+    //     laravel::validation::invalid!(status => "Random error occurred - optimistic update will rollback");
+    // }
 
     let status = form.status == "1";
     update!(todo { status }).await?;

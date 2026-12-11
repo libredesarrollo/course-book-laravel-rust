@@ -1,6 +1,6 @@
 import { Head, InfiniteScroll, Link } from '@inertiajs/react';
 
-import BlogLayout from '../../layouts/BlogLayout';
+import PublicLayout from '../../layouts/PublicLayout';
 import type { Paginator, Post } from '../../types';
 
 interface Props {
@@ -13,7 +13,7 @@ function displayDate(post: Post) {
 
 export default function InfiniteScrollPage({ posts }: Props) {
     return (
-        <BlogLayout>
+        <PublicLayout>
             <Head title="Blog · Infinite scroll" />
 
             <header className="mb-8">
@@ -78,6 +78,6 @@ export default function InfiniteScrollPage({ posts }: Props) {
                     ))}
                 </div>
             </InfiniteScroll>
-        </BlogLayout>
+        </PublicLayout>
     );
 }

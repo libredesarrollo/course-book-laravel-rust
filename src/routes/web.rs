@@ -2,7 +2,7 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 use laravel::routing::resource;
 
-use crate::http::handlers::{auth, blog, categories, contact, dashboard, posts, todos, welcome};
+use crate::http::handlers::{auth, blog, categories, contact, dashboard, posts, shop, todos, welcome};
 use crate::http::middleware::require_admin;
 
 pub fn routes(route: &mut Router) {
@@ -60,10 +60,15 @@ pub fn routes(route: &mut Router) {
     });
 
     route.prefix("blog").group(|route| {
-        // laravel db:seed posts 
+        // laravel db:seed posts
         route.get("/", blog::index);
         route.get("/infinite-scroll/posts", blog::infinite_scroll);
         route.get("/{post:slug}", blog::show);
+    });
+
+    route.prefix("shop").group(|route| {
+        route.get("/", shop::index);
+        route.post("/add/{post}/{count}", shop::add);
     });
 
     route.fallback(async || laravel::abort(404));

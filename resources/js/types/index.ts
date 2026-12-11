@@ -33,6 +33,9 @@ export interface Post {
     category?: Category;
 }
 
+export type CartEntry = [Post, number];
+export type Cart = Record<string, CartEntry>;
+
 export type SortDirection = 'asc' | 'desc';
 
 export interface PaginationLink {

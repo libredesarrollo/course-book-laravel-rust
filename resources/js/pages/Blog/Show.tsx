@@ -1,8 +1,10 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 
+import Cart from '../../components/Cart';
+import CartItem from '../../components/CartItem';
 import { buttonStyles } from '../../components/ui';
-import BlogLayout from '../../layouts/BlogLayout';
-import type { Post } from '../../types';
+import PublicLayout from '../../layouts/PublicLayout';
+import type { Cart as CartMap, Post } from '../../types';
 
 interface Props {
     post: Post;
@@ -10,9 +12,11 @@ interface Props {
 
 export default function Show({ post }: Props) {
     const date = post.date ?? post.created_at.slice(0, 10);
+    const { cart } = usePage<{ cart: CartMap }>().props;
+    const inCart = Boolean(cart?.[post.id]);
 
     return (
-        <BlogLayout>
+        <PublicLayout>
             <Head title={post.title} />
 
             <Link href="/blog" className="text-sm font-medium text-zinc-600 transition hover:text-zinc-900">
@@ -63,6 +67,22 @@ export default function Show({ post }: Props) {
                         <p className="mt-8 whitespace-pre-line text-lg leading-8 text-zinc-700">{post.description}</p>
                     )}
 
+                    {post.type === 'advert' && (
+                        <div className="mt-10 space-y-5">
+                            <section className="ml-auto max-w-sm rounded-xl border border-zinc-200 p-5 shadow-lg">
+                                <h2 className="mb-3 text-xl font-semibold">My products</h2>
+                                <Cart myItemId={post.id} />
+                            </section>
+
+                            {!inCart && (
+                                <section className="ml-auto max-w-sm rounded-xl border-l-4 border-violet-500 bg-violet-50 p-4">
+                                    <h2 className="mb-3 text-xl font-semibold">Add this item</h2>
+                                    <CartItem post={post} />
+                                </section>
+                            )}
+                        </div>
+                    )}
+
                     <div className="mt-10 flex justify-center">
                         <Link href="/blog" className={buttonStyles({ variant: 'success', size: 'sm' })}>
                             More posts
@@ -70,6 +90,6 @@ export default function Show({ post }: Props) {
                     </div>
                 </div>
             </article>
-        </BlogLayout>
+        </PublicLayout>
     );
 }

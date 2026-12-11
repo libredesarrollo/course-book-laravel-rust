@@ -3,7 +3,7 @@ import { Deferred, Head, Link } from '@inertiajs/react';
 import Pagination from '../../components/Pagination';
 import { Input, Select, buttonStyles } from '../../components/ui';
 import { useFilters } from '../../hooks/useFilters';
-import BlogLayout from '../../layouts/BlogLayout';
+import PublicLayout from '../../layouts/PublicLayout';
 import type { BlogFilters, Category, Paginator, Post, PostType } from '../../types';
 
 interface Props {
@@ -30,7 +30,7 @@ export default function Index({ posts, categories, filters }: Props) {
     });
 
     return (
-        <BlogLayout>
+        <PublicLayout>
             <Head title="Blog" />
 
             <header className="mb-8">
@@ -176,6 +176,6 @@ export default function Index({ posts, categories, filters }: Props) {
                     <Pagination links={posts.links} />
                 </div>
             )}
-        </BlogLayout>
+        </PublicLayout>
     );
 }
