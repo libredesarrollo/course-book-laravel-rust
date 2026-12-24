@@ -35,7 +35,8 @@ impl From<Category> for CategoryResource {
 pub struct StoreCategory {
     #[validate(required, min_length(3), max_length(255))]
     pub title: String,
-    #[fill(skip)]
+    #[fill(skip)] // para que sea opcional
+    // como es obligatorio, se crea en src/http/middleware/slug_from_title.rs
     // #[serde(default)]
     #[transform(lowercase)]
     #[validate(required, min_length(3), max_length(255), alpha_dash, unique(Category::slug))]
